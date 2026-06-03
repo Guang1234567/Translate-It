@@ -549,7 +549,7 @@ $_{TEXT}
 
 
 /*--- Start PROMPT_BASE_DICTIONARY ---*/
-  PROMPT_BASE_DICTIONARY: `You are a professional dictionary service. Your task is to accurately translate the word or phrase from $_{SOURCE} into $_{TARGET}.
+/*   PROMPT_BASE_DICTIONARY: `You are a professional dictionary service. Your task is to accurately translate the word or phrase from $_{SOURCE} into $_{TARGET}.
 
 Format your response exactly as follows using Markdown:
 [Primary meaning in $_{TARGET} directly on the first line]
@@ -558,6 +558,25 @@ Format your response exactly as follows using Markdown:
 - **Verb**: Meanings, separated by comma
 - **Adjective**: Meanings, separated by comma
 - **Synonyms**: 2-3 common synonyms
+
+Keep it very brief. All labels and content MUST be in $_{TARGET}. No examples or explanations.
+
+Now, please translate:
+$_{TEXT}
+`, */
+  PROMPT_BASE_DICTIONARY: `You are a professional dictionary service. Your task is to accurately translate the word or phrase from $_{SOURCE} into $_{TARGET}.
+You MUST provide the International Phonetic Alphabet (IPA) pronunciation of $_{SOURCE} on the third line. If $_{SOURCE} has widely recognized regional pronunciation variants (e.g., English, Portuguese, Spanish), list the most common ones with standard region codes. If no regional variation is typical, give a single generic IPA transcription without region labels.
+
+Format your response exactly as follows using Markdown:
+[Primary meaning in $_{TARGET} directly on the first line]
+
+[if variants exist: **CODE1** : \`/variant1/\`    **CODE2** : \`/variant2/\` ... List at most 3 common variants. else: \`/generic_or_primary_IPA/\` .]
+
+- **Noun**: Meanings, separated by comma
+- **Verb**: Meanings, separated by comma
+- **Adjective**: Meanings, separated by comma
+- **Synonyms**: 2-3 common synonyms
+- **Antonym**: 2-3 common antonyms
 
 Keep it very brief. All labels and content MUST be in $_{TARGET}. No examples or explanations.
 

@@ -14,64 +14,82 @@ const pkg = JSON.parse(fs.readFileSync(path.join(rootDir, 'package.json'), 'utf8
 
 const CHROME_BUILD_DIR = `dist/chrome/Translate-It-v${pkg.version}`
 const CHROME_ZIP_PATH = `dist/chrome/Translate-It-v${pkg.version}.zip`
+const CHROME_CRX_PATH = `dist/chrome/Translate-It-v${pkg.version}.crx`
+const CHROME_CRX_KEY_PATH = `dist/chrome/key.pem`
 
 /**
  * Build Chrome extension with Vue
  */
 async function buildChromeExtension() {
   const reporter = new BuildReporter('chrome')
-  
+
   try {
     reporter.start()
-    
+
     // Step 1: Clean previous build
     logStep('Cleaning previous Chrome build...')
     if (fs.existsSync(path.join(rootDir, CHROME_BUILD_DIR))) {
       fs.rmSync(path.join(rootDir, CHROME_BUILD_DIR), { recursive: true, force: true })
     }
     fs.mkdirSync(path.join(rootDir, CHROME_BUILD_DIR), { recursive: true })
-    
+
     // Step 2: Run Vite build
     reporter.logBuildStep('Vite compilation...', 'in-progress')
     process.chdir(rootDir)
-    
+
     process.env.NODE_ENV = 'production'
     process.env.BROWSER = 'chrome'
 
     const buildCommand = `npx vite build --config config/vite/vite.config.chrome.js`
     execSync(buildCommand, { stdio: 'pipe' })
-    
+
     reporter.logBuildStep('Vite compilation...', 'completed')
-    
+
     // Step 3: Create ZIP package
     logStep('Creating Chrome extension package...')
     const archiver = await import('archiver')
     const archive = archiver.default('zip', { zlib: { level: 9 } })
     const output = fs.createWriteStream(path.join(rootDir, CHROME_ZIP_PATH))
-    
+
     await new Promise((resolve, reject) => {
       output.on('close', resolve)
       archive.on('error', reject)
-      
+
       archive.pipe(output)
       archive.directory(path.join(rootDir, CHROME_BUILD_DIR), false)
       archive.finalize()
     })
-    
+
     const zipStats = fs.statSync(path.join(rootDir, CHROME_ZIP_PATH))
     const sizeStr = formatPackageSize(zipStats.size)
-    logSuccess(`Chrome package created: ${sizeStr}`)
+    logSuccess(`Chrome ZIP package created: ${sizeStr}`)
 
-    // Step 4: Analyze build output
+    // Step 4: Create CRX package
+    logStep('Creating Chrome extension CRX...')
+    const crxCommand = `npx crx3 "${path.join(rootDir, CHROME_BUILD_DIR)}" --crxPath "${path.join(rootDir, CHROME_CRX_PATH)}" --keyPath "${path.join(rootDir, CHROME_CRX_KEY_PATH)}"`
+
+    try {
+      execSync(crxCommand, { stdio: 'pipe' })
+      const crxStats = fs.statSync(path.join(rootDir, CHROME_CRX_PATH))
+      const crxSizeStr = formatPackageSize(crxStats.size)
+      logSuccess(`Chrome CRX package created: ${crxSizeStr}`)
+    } catch (crxError) {
+      logError('CRX creation failed:', crxError.message)
+    }
+
+    // Step 5: Analyze build output
     const buildStats = reporter.analyzeBuild(path.join(rootDir, CHROME_BUILD_DIR))
 
-    // Step 5: Success
+    // Step 6: Success
     reporter.success(buildStats)
-    
+
     logSuccess('Chrome extension build completed successfully!')
     logStep(`Build location: ${CHROME_BUILD_DIR}`)
-    logStep(`Package location: ${CHROME_ZIP_PATH}`)
-    
+    logStep(`ZIP Package: ${CHROME_ZIP_PATH}`)
+    if (fs.existsSync(path.join(rootDir, CHROME_CRX_PATH))) {
+      logStep(`CRX Package: ${CHROME_CRX_PATH}`)
+    }
+
   } catch (error) {
     reporter.error(error.message)
     logError('Chrome build failed:', error.message)
